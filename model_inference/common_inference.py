@@ -27,7 +27,7 @@ SAVED_CLASS = {
 
 
 class CommonInference(BaseHandler):
-    def __init__(self, model_name, model_path=None, temperature=0.001, top_p=1, max_tokens=1000, max_dialog_turns=40, user_model="gpt-4o", language="zh") -> None:
+    def __init__(self, model_name, model_path=None, temperature=0.001, top_p=1, max_tokens=1000, max_dialog_turns=40, user_model="gpt-4o", language="zh", tensor_parallel_size=1, max_model_len=8192) -> None:
         super().__init__(model_name, model_path, temperature, top_p, max_tokens, language)
 
         self.model_name = model_name
@@ -36,7 +36,7 @@ class CommonInference(BaseHandler):
         self.language = language
         self.user_model = user_model
         self.tokenizer = self.initialize_tokenizer(model_path)
-        self.model = get_model(model_name=model_name, model_path=model_path)
+        self.model = get_model(model_name=model_name, model_path=model_path, tensor_parallel_size=tensor_parallel_size, max_model_len=max_model_len)
 
     def initialize_tokenizer(self, model_path):
         from transformers import AutoTokenizer
@@ -129,7 +129,7 @@ class CommonInference(BaseHandler):
 
 
             
-        scene.write_message_history(test_id, self.model_name)
+        # scene.write_message_history(test_id, self.model_name)
         
         for result_instance in result_instance_list:
             for name, instance in result_instance.items():
@@ -174,7 +174,7 @@ class CommonInference(BaseHandler):
                     break
                 pbar.update(1)
             
-        scene.write_message_history(test_id, self.model_name)
+        # scene.write_message_history(test_id, self.model_name)
         
         for result_instance in result_instance_list:
             for name, instance in result_instance.items():

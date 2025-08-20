@@ -110,12 +110,9 @@ def normal_single_turn_eval(
             "total_count": len(model_result),
         },
     )
-
     output_file_name = "data_" + test_category + "_score.json"
-    output_file_dir = os.path.join(OUTPUT_PATH, model_name)
+    output_file_dir = os.path.join(paths.get("OUTPUT_PATH"), model_name)
     save_score_as_json(output_file_name, result, output_file_dir)
-
-    convert_result_to_excel(model_name, test_category, paths)
     return accuracy
 
 
@@ -261,14 +258,9 @@ def normal_multi_turn_eval(
             "process_accuracy": process_accuracy
         },
     )
-
     output_file_name = "data_" + test_category + "_score.json"
-    output_file_dir = os.path.join(OUTPUT_PATH, model_name)
+    output_file_dir = os.path.join(paths.get("OUTPUT_PATH"), model_name)
     save_score_as_json(output_file_name, result, output_file_dir)
-
-    convert_result_to_excel(model_name, test_category, paths)
-
-
     return end_accuracy
     
 
@@ -351,14 +343,13 @@ def special_eval(model_result, prompt, possible_answer, category, model_name, pa
         },
     )
     output_file_name = "data_" + category + "_score.json"
-    output_file_dir = os.path.join(OUTPUT_PATH, model_name)
+    output_file_dir = os.path.join(paths.get("OUTPUT_PATH"), model_name)
     save_score_as_json(output_file_name, wrong_list, output_file_dir)
-    convert_result_to_excel(model_name, category, paths)
     return accuracy
 
 
 
-def agent_eval(model_result, prompt, possible_answer, test_category, model_name):
+def agent_eval(model_result, prompt, possible_answer, test_category, model_name, language, paths):
 
     if not all(len(x) == len(model_result) for x in [prompt, possible_answer]):
         raise ValueError(
@@ -423,7 +414,7 @@ def agent_eval(model_result, prompt, possible_answer, test_category, model_name)
             correct_count += 1
             correct_index.append(i)
 
-    accuracy = round(correct_count / len(model_result),3)
+    accuracy = round(correct_count / len(model_result), 3)
     process_accuracy = agent_eval_process(model_name, model_result,possible_answer,test_category, correct_index, language)
     result.insert(
         0,
@@ -435,7 +426,7 @@ def agent_eval(model_result, prompt, possible_answer, test_category, model_name)
         },
     )
     output_file_name = "data_" + test_category + "_score.json"
-    output_file_dir = os.path.join(OUTPUT_PATH, model_name)
+    output_file_dir = os.path.join(paths.get("OUTPUT_PATH"), model_name)
     save_score_as_json(output_file_name, result, output_file_dir)
     return accuracy, process_accuracy
 
@@ -522,18 +513,9 @@ def agent_eval_process(model_name, model_results, possible_answers, test_categor
             # Accumulate total accuracy
             total_accuracy += accuracy
 
-    # Calculate the overall accuracy of all entries
+    # # Calculate the overall accuracy of all entries
     overall_accuracy = total_accuracy / len(model_results)
     overall_accuracy = round(overall_accuracy, 3)  # Keep two decimal places
-    if language == "zh":
-        file_name = "./score_all/score_zh/" + model_name + "/data_" + test_category + "_process.json"
-    elif language == "en":
-        file_name = "./score_all/score_en/" + model_name + "/data_" + test_category + "_process.json"
-    # Write individual_accuracies to JSON file line by line
-    with open(file_name, 'w', encoding="utf-8") as f:
-        for entry in individual_accuracies:
-            json.dump(entry, f, ensure_ascii=False)
-            f.write("\n")  # Write a newline character to make each JSON object occupy a separate line
 
     # Return the accuracy of each data point and the overall accuracy
     return overall_accuracy
@@ -584,7 +566,7 @@ def runner(model_names, categories, paths):
                     possible_answer,
                     category,
                     model_name,
-                    paths,
+                    paths
                 )
                 print(f"Model: {model_name} | ✔️ Test '{category}' is done! | Accuracy: {end_accuracy}")
 
@@ -595,7 +577,7 @@ def runner(model_names, categories, paths):
                     possible_answer,
                     category,
                     model_name,
-                    paths,
+                    paths
                 )
                 print(f"Model: {model_name} | ✔️ Test '{category}' is done! | Accuracy: {accuracy}")
 

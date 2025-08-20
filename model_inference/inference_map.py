@@ -1,3 +1,7 @@
+import sys
+
+sys.path.append("../")
+
 from model_inference.common_inference import CommonInference
 from model_inference.apimodel_inference import APIModelInference
 

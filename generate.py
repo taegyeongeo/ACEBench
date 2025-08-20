@@ -1,6 +1,7 @@
 
 import argparse, json, os
 from tqdm import tqdm
+
 from model_inference.inference_map import inference_map
 from category import ACE_DATA_CATEGORY
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -71,9 +72,28 @@ def sort_json(file):
             f.write('\n')  
 
 def generate_singal(args, model_name, test_case):
-    model_path = args.model_path 
-    result_path = args.result_path
-    model_inference = inference_map[model_name](model_name, model_path, args.temperature, args.top_p, args.max_tokens, args.max_dialog_turns, args.user_model, args.language)
+    model_path = args.local_model_path 
+    result_path = args.result_dir
+    
+    if model_name not in inference_map:
+        from model_inference.common_inference import CommonInference
+        
+        model_inference_class = CommonInference
+    else:
+        model_inference_class = inference_map[model_name]
+
+    model_inference = model_inference_class(
+        model_name,
+        model_path,
+        args.temperature,
+        args.top_p,
+        args.max_tokens,
+        args.max_dialog_turns,
+        args.user_model,
+        args.language,
+        args.tensor_parallel_size,
+        args.max_model_len,
+    )
 
     if "agent" in test_case["id"]:
         id, question, functions = (
@@ -131,7 +151,7 @@ def generate_singal(args, model_name, test_case):
         }
         model_inference.write_result(result_to_write, model_name, result_path)
 
-def generate_results(args, model_name, test_case, completed_id_set):
+def generate_results(args, model_name, test_cases_total, completed_id_set):
     with ThreadPoolExecutor(max_workers = args.num_threads) as executor:
         futures = []
         for test_case in test_cases_total:

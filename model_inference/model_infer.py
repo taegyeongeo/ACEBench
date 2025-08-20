@@ -29,12 +29,18 @@ class LLMInfer(object):
         gpu_ids = get_free_gpu(use_gpu_num=tensor_parallel_size)
         os.environ["CUDA_VISIBLE_DEVICES"] = gpu_ids
         self.sampling_params = SamplingParams(
-        temperature=0.0, max_tokens=1024, top_p=0.9
+            temperature=0.0, max_tokens=1024, top_p=0.9
         )
         from transformers import AutoTokenizer
         self.tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
-        self.llm = LLM(model=model_path, dtype="float16", trust_remote_code=True, max_model_len=max_model_len, tensor_parallel_size=tensor_parallel_size,
-                gpu_memory_utilization=0.9)
+        self.llm = LLM(
+            model=model_path,
+            dtype="auto",
+            trust_remote_code=True,
+            max_model_len=max_model_len,
+            tensor_parallel_size=tensor_parallel_size,
+            gpu_memory_utilization=0.9
+        )
 
     def _format_prompt(self, messages):
         # Qwen is using its prompting mode, not the tool use mode
@@ -52,7 +58,7 @@ class LLMInfer(object):
 
     def inference(self, system_prompt, user_prompt):
         messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}]
-        prompt = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        prompt = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
         question = [prompt, ]
         outputs = self.llm.generate(question, self.sampling_params, use_tqdm=False)
         if len(question) == 1:
@@ -66,7 +72,7 @@ class LLMInfer(object):
 
 
 class Llama(LLMInfer):
-    def __init__(self, model_path, temperature=0.001, top_p=1, max_tokens=1000, language="zh", max_model_len=8192, tensor_parallel_size=2) -> None:
+    def __init__(self, model_path, temperature=0.001, top_p=1, max_tokens=1000, language="zh", max_model_len=8192, tensor_parallel_size=1) -> None:
         super().__init__(model_path, temperature, top_p, max_tokens, language, max_model_len, tensor_parallel_size)
 
 
@@ -170,24 +176,29 @@ class Kimi(object):
 
 
 model_dict = {}
-def get_model(model_name, model_path):
+def get_model(model_name, model_path, tensor_parallel_size=1, max_model_len=8192):
+    extra_kwargs = {
+        "tensor_parallel_size": tensor_parallel_size,
+        "max_model_len": max_model_len
+    }
+
     global model_dict
     if model_name in model_dict:
         model = model_dict[model_name]
     else:
         model_name_lower = model_name.lower()
         if "qwen" in model_name_lower:
-            model = LLMInfer(model_path)
+            model = LLMInfer(model_path, **extra_kwargs)
         elif "llama" in model_name_lower:
-            model = Llama(model_path)
+            model = Llama(model_path, **extra_kwargs)
         elif "deepseek" in model_name_lower:
-            model = Deepseek(model_name)
+            model = Deepseek(model_name, **extra_kwargs)
         elif "gemini" in model_name_lower:
-            model = Gemini(model_name)
+            model = Gemini(model_name, **extra_kwargs)
         elif "kimi" in model_name_lower:
-            model = Kimi(model_name)
+            model = Kimi(model_name, **extra_kwargs)
         elif model_path:
-            model = Llama(model_path)
+            model = Llama(model_path, **extra_kwargs)
         else:
             raise("Unsupported model")
         model_dict[model_name] = model
